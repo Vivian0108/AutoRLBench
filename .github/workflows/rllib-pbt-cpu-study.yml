@@ -1,0 +1,154 @@
+name: RLlib PBT CPU study
+
+on:
+  push:
+    branches:
+      - research/rllib-pbt-study
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Smoke test or paired checkpoint study"
+        type: choice
+        options:
+          - smoke
+          - paired
+        default: smoke
+      seed:
+        description: "Training seed"
+        type: string
+        default: "31"
+
+permissions:
+  contents: read
+
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      IMAGE: ghcr.io/yhyayi/autorlbench:vllm0.6.3-torch2.4.0-flashattn2.6.3-cu121-py3.10@sha256:f5dbe597c6dad59dcbdee5e363e645f96656f9bea94641f3438f8b2f639c5b3d
+      STUDY_SEED: ${{ inputs.seed || '31' }}
+      STUDY_SCOPE: ${{ inputs.scope || 'smoke' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Record runner and check inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$STUDY_SEED" =~ ^[0-9]+$ ]] || { echo "seed must be a non-negative integer"; exit 1; }
+          [[ "$(uname -m)" == x86_64 ]] || { echo "native x86-64 required"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/pbt-results" "$RUNNER_TEMP/pbt-deps"
+          uname -a | tee "$RUNNER_TEMP/pbt-results/runner.txt"
+          df -h | tee -a "$RUNNER_TEMP/pbt-results/runner.txt"
+          docker version | tee -a "$RUNNER_TEMP/pbt-results/runner.txt"
+
+      - name: Pull pinned shared image
+        run: docker pull "$IMAGE"
+
+      - name: Prepare pinned dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint python3 \
+            -v "$RUNNER_TEMP/pbt-deps:/prepared" \
+            -v "$GITHUB_WORKSPACE/research/rllib-pbt-study:/study:ro" \
+            "$IMAGE" -m pip install --target /prepared \
+            -r /study/requirements-shared-staged.txt 2>&1 | tee "$RUNNER_TEMP/pbt-results/prepare.log"
+
+      - name: Run unmodified training
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$STUDY_SCOPE" == smoke ]]; then
+            donor=1; continuation=3; evaluations=2
+          else
+            donor=4; continuation=12; evaluations=20
+          fi
+          docker run --rm --network none --cpus=2 --memory=3g --shm-size=256m \
+            --entrypoint python3 -e PYTHONPATH=/prepared -e OMP_NUM_THREADS=1 \
+            -v "$RUNNER_TEMP/pbt-deps:/prepared:ro" \
+            -v "$GITHUB_WORKSPACE/research/rllib-pbt-study:/study:ro" \
+            -v "$RUNNER_TEMP/pbt-results:/results" \
+            "$IMAGE" /study/restore_study.py --arm buggy --seed "$STUDY_SEED" \
+            --donor-iterations "$donor" --continuation-iterations "$continuation" \
+            --eval-count "$evaluations" --object-store-mib 128 \
+            --ray-temp-dir /results/ray-buggy --output /results/buggy.json \
+            2>&1 | tee "$RUNNER_TEMP/pbt-results/buggy.log"
+
+      - name: Verify the unmodified mismatch
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/pbt-results/buggy.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          data = json.loads(Path(sys.argv[1]).read_text())
+          state = data["target_after_restore"]
+          assert state["algorithm_lr"] != state["optimizer_lr"], state
+          assert state["algorithm_clip"] != state["policy_clip"], state
+          assert state["algorithm_lambda"] != state["policy_lambda"], state
+          assert len(data["continuation"]) >= 3, data
+          print("Mismatch reproduced; completed continuation iterations:", len(data["continuation"]))
+          PY
+
+      - name: Apply pinned upstream patch
+        if: inputs.scope == 'paired'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error https://github.com/ray-project/ray/pull/66689.diff -o "$RUNNER_TEMP/upstream-full.diff"
+          python3 - "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          chunks = ["diff --git " + x for x in (root / "upstream-full.diff").read_text().split("diff --git ")[1:]]
+          (root / "upstream-runtime.diff").write_text("".join(x for x in chunks if "/tests/" not in x.splitlines()[0]))
+          PY
+          echo "dabffd9d9b858129e9ec55045c0ae44061a8f433568f9a7ca4a4fc69d6b0d647  $RUNNER_TEMP/upstream-runtime.diff" | sha256sum -c -
+          cp "$RUNNER_TEMP/upstream-runtime.diff" "$RUNNER_TEMP/pbt-results/upstream-runtime.diff"
+          docker run --rm --network none --entrypoint patch \
+            -v "$RUNNER_TEMP/pbt-deps:/prepared" \
+            -v "$RUNNER_TEMP/upstream-runtime.diff:/patch.diff:ro" \
+            -w /prepared "$IMAGE" --batch -p2 -i /patch.diff
+
+      - name: Run patched training
+        if: inputs.scope == 'paired'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --cpus=2 --memory=3g --shm-size=256m \
+            --entrypoint python3 -e PYTHONPATH=/prepared -e OMP_NUM_THREADS=1 \
+            -v "$RUNNER_TEMP/pbt-deps:/prepared:ro" \
+            -v "$GITHUB_WORKSPACE/research/rllib-pbt-study:/study:ro" \
+            -v "$RUNNER_TEMP/pbt-results:/results" \
+            "$IMAGE" /study/restore_study.py --arm upstream-patch --seed "$STUDY_SEED" \
+            --donor-iterations 4 --continuation-iterations 12 --eval-count 20 \
+            --object-store-mib 128 --ray-temp-dir /results/ray-patched \
+            --output /results/patched.json 2>&1 | tee "$RUNNER_TEMP/pbt-results/patched.log"
+
+      - name: Verify paired settings and report returns
+        if: inputs.scope == 'paired'
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/pbt-results" <<'PY'
+          import json, statistics, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          buggy = json.loads((root / "buggy.json").read_text())
+          fixed = json.loads((root / "patched.json").read_text())
+          state = fixed["target_after_restore"]
+          for left, right in [("algorithm_lr", "optimizer_lr"), ("algorithm_clip", "policy_clip"), ("algorithm_lambda", "policy_lambda")]:
+              assert abs(state[left] - state[right]) < 1e-12, state
+          assert buggy["initial_evaluation_returns"] == fixed["initial_evaluation_returns"], "initial policies differ"
+          for name, data in [("unmodified", buggy), ("patched", fixed)]:
+              print(name, "final mean return:", statistics.mean(data["final_evaluation_returns"]))
+          PY
+
+      - name: Upload study evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rllib-pbt-cpu-study-${{ github.run_id }}
+          path: ${{ runner.temp }}/pbt-results/
+          if-no-files-found: warn
+          retention-days: 14
