@@ -28,7 +28,7 @@ jobs:
     env:
       IMAGE: ghcr.io/yhyayi/autorlbench:vllm0.6.3-torch2.4.0-flashattn2.6.3-cu121-py3.10@sha256:f5dbe597c6dad59dcbdee5e363e645f96656f9bea94641f3438f8b2f639c5b3d
       STUDY_SEED: ${{ inputs.seed || '31' }}
-      STUDY_SCOPE: ${{ inputs.scope || 'smoke' }}
+      STUDY_SCOPE: ${{ inputs.scope || 'paired' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -92,7 +92,7 @@ jobs:
           PY
 
       - name: Apply pinned upstream patch
-        if: inputs.scope == 'paired'
+        if: env.STUDY_SCOPE == 'paired'
         shell: bash
         run: |
           set -euo pipefail
@@ -112,7 +112,7 @@ jobs:
             -w /prepared "$IMAGE" --batch -p2 -i /patch.diff
 
       - name: Run patched training
-        if: inputs.scope == 'paired'
+        if: env.STUDY_SCOPE == 'paired'
         shell: bash
         run: |
           set -euo pipefail
@@ -127,7 +127,7 @@ jobs:
             --output /results/patched.json 2>&1 | tee "$RUNNER_TEMP/pbt-results/patched.log"
 
       - name: Verify paired settings and report returns
-        if: inputs.scope == 'paired'
+        if: env.STUDY_SCOPE == 'paired'
         shell: bash
         run: |
           python3 - "$RUNNER_TEMP/pbt-results" <<'PY'
