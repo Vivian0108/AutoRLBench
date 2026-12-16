@@ -12,6 +12,7 @@ on:
         options:
           - smoke
           - paired
+          - pbt
         default: smoke
       seed:
         description: "Training seed"
@@ -28,7 +29,7 @@ jobs:
     env:
       IMAGE: ghcr.io/yhyayi/autorlbench:vllm0.6.3-torch2.4.0-flashattn2.6.3-cu121-py3.10@sha256:f5dbe597c6dad59dcbdee5e363e645f96656f9bea94641f3438f8b2f639c5b3d
       STUDY_SEED: ${{ inputs.seed || '31' }}
-      STUDY_SCOPE: ${{ inputs.scope || 'paired' }}
+      STUDY_SCOPE: ${{ inputs.scope || 'pbt' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,6 +58,7 @@ jobs:
             -r /study/requirements-shared-staged.txt 2>&1 | tee "$RUNNER_TEMP/pbt-results/prepare.log"
 
       - name: Run unmodified training
+        if: env.STUDY_SCOPE != 'pbt'
         shell: bash
         run: |
           set -euo pipefail
@@ -77,6 +79,7 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/pbt-results/buggy.log"
 
       - name: Verify the unmodified mismatch
+        if: env.STUDY_SCOPE != 'pbt'
         shell: bash
         run: |
           python3 - "$RUNNER_TEMP/pbt-results/buggy.json" <<'PY'
@@ -91,8 +94,21 @@ jobs:
           print("Mismatch reproduced; completed continuation iterations:", len(data["continuation"]))
           PY
 
+      - name: Run unmodified PBT
+        if: env.STUDY_SCOPE == 'pbt'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --cpus=4 --memory=5g --shm-size=512m \
+            --entrypoint python3 -e PYTHONPATH=/prepared -e OMP_NUM_THREADS=1 \
+            -v "$RUNNER_TEMP/pbt-deps:/prepared:ro" \
+            -v "$GITHUB_WORKSPACE/research/rllib-pbt-study:/study:ro" \
+            -v "$RUNNER_TEMP/pbt-results:/results" \
+            "$IMAGE" /study/pbt_repro.py --seed "$STUDY_SEED" --output /results/pbt-buggy \
+            2>&1 | tee "$RUNNER_TEMP/pbt-results/pbt-buggy.log"
+
       - name: Apply pinned upstream patch
-        if: env.STUDY_SCOPE == 'paired'
+        if: env.STUDY_SCOPE == 'paired' || env.STUDY_SCOPE == 'pbt'
         shell: bash
         run: |
           set -euo pipefail
@@ -142,6 +158,38 @@ jobs:
           assert buggy["initial_evaluation_returns"] == fixed["initial_evaluation_returns"], "initial policies differ"
           for name, data in [("unmodified", buggy), ("patched", fixed)]:
               print(name, "final mean return:", statistics.mean(data["final_evaluation_returns"]))
+          PY
+
+      - name: Run patched PBT
+        if: env.STUDY_SCOPE == 'pbt'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --cpus=4 --memory=5g --shm-size=512m \
+            --entrypoint python3 -e PYTHONPATH=/prepared -e OMP_NUM_THREADS=1 \
+            -v "$RUNNER_TEMP/pbt-deps:/prepared:ro" \
+            -v "$GITHUB_WORKSPACE/research/rllib-pbt-study:/study:ro" \
+            -v "$RUNNER_TEMP/pbt-results:/results" \
+            "$IMAGE" /study/pbt_repro.py --seed "$STUDY_SEED" --output /results/pbt-patched \
+            2>&1 | tee "$RUNNER_TEMP/pbt-results/pbt-patched.log"
+
+      - name: Verify PBT settings
+        if: env.STUDY_SCOPE == 'pbt'
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/pbt-results" <<'PY'
+          import json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          def mismatches(name):
+              rows = json.loads((root / name / "observations.json").read_text())["rows"]
+              assert len(rows) >= 12, (name, len(rows))
+              return sum(any(abs(row[a] - row[b]) > 1e-10 for a, b in [
+                  ("algo_lr", "policy_lr"), ("algo_clip", "policy_clip"),
+                  ("algo_lambda", "policy_lambda")]) for row in rows)
+          buggy, patched = mismatches("pbt-buggy"), mismatches("pbt-patched")
+          print("Unmodified mismatched rows:", buggy, "patched mismatched rows:", patched)
+          assert buggy > 0 and patched == 0
           PY
 
       - name: Upload study evidence
