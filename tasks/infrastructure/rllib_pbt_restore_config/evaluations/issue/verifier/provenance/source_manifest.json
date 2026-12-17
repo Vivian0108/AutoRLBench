@@ -1,0 +1,63 @@
+{
+  "files": [
+    {
+      "source": "/Users/vivekp_mac_mini/Desktop/vivekp_macmini_projects/os_projects/other_benchmarks/auto-rlbench/research/rllib-pbt-study/pbt_repro.py",
+      "destination": "workspace/train.py",
+      "source_sha256": "8ef74482f84cb490a1cffd1948fc01500277d3e8bdcd7863f7edb9d55681a013",
+      "staged_sha256": "d6ebae895a0885954ba20ad242a77b6c99202d61d29b48148b10fc3987494a1e",
+      "replacements": {
+        "\"\"\"Run the reported Ray Tune PBT reproduction on CPU (Ray 2.10.0).\n\nThis is a buggy-arm diagnostic, not a corrected PBT study. It records the\nalgorithm settings alongside the policy/optimizer settings reported by each\ntrial. An empty set of mismatches is inconclusive unless an exploit occurred.\n\"\"\"": {
+          "replacement": "\"\"\"Train two CartPole PPO trials with population-based hyperparameter tuning.\"\"\"",
+          "count": 1
+        }
+      }
+    },
+    {
+      "source": "/Users/vivekp_mac_mini/Desktop/vivekp_macmini_projects/os_projects/other_benchmarks/auto-rlbench/research/rllib-pbt-study/results/github-actions/49724563957/pbt-buggy.log",
+      "destination": "workspace/recorded/train.log",
+      "source_sha256": "60af7355fb31509a4984c3db286af99f983ad62705f9d4b04820666e1e68e9fa",
+      "staged_sha256": "aeb21e879675f9a6ca51a6a03025fc255db567188cd966c8810c1ffeee9d6e83",
+      "replacements": {
+        "/results/pbt-buggy": {
+          "replacement": "/results/experiment",
+          "count": 5
+        },
+        "8.8.8.8:53": {
+          "replacement": "[address]",
+          "count": 1
+        },
+        "[2001:4860:4860::8888]:53": {
+          "replacement": "[address]",
+          "count": 1
+        },
+        "127.0.0.1": {
+          "replacement": "[address]",
+          "count": 1
+        }
+      }
+    },
+    {
+      "source": "/Users/vivekp_mac_mini/Desktop/vivekp_macmini_projects/os_projects/other_benchmarks/auto-rlbench/research/rllib-pbt-study/results/github-actions/49724563957/pbt-buggy/observations.json",
+      "destination": "workspace/recorded/metrics.json",
+      "source_sha256": "f51ed2d9b431e2fbf5cd2289ce2fac02b2fafc9ae1346495eedcfc5c3f651632",
+      "staged_sha256": "f51ed2d9b431e2fbf5cd2289ce2fac02b2fafc9ae1346495eedcfc5c3f651632",
+      "replacements": {}
+    },
+    {
+      "source": "/Users/vivekp_mac_mini/Desktop/vivekp_macmini_projects/os_projects/other_benchmarks/auto-rlbench/research/rllib-pbt-study/results/github-actions/49723636753/buggy.json",
+      "destination": "workspace/recorded/checkpoint_probe.json",
+      "source_sha256": "0034565d73198d1e6f2aa4ce4e68769e4ea320bc9d5df25bea869338e985bd7f",
+      "staged_sha256": "01bdb627c5cdd029971d91a2f5f1a02aa7cc06a23390d64d20e5960fbeccf8ad",
+      "replacements": {
+        "\"arm\": \"buggy\"": {
+          "replacement": "\"arm\": \"recorded\"",
+          "count": 1
+        },
+        "\"target_after_intervention\"": {
+          "replacement": "\"target_after_setup\"",
+          "count": 1
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "ray_version": "2.58.0",
+  "seed": 31,
+  "rows": [
+    {
+      "trial": "1bdf0_00001",
+      "training_iteration": 1.0,
+      "pilot_return": 21.565217391304348,
+      "algo_lr": 0.0005,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.3,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.95,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00000",
+      "training_iteration": 1.0,
+      "pilot_return": 19.03846153846154,
+      "algo_lr": 0.0005,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.3,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.95,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00000",
+      "training_iteration": 2.0,
+      "pilot_return": 29.6875,
+      "algo_lr": 0.0028676776783885514,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.4832422266076001,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.76,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00001",
+      "training_iteration": 2.0,
+      "pilot_return": 29.6875,
+      "algo_lr": 0.0005,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.3,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.95,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00000",
+      "training_iteration": 3.0,
+      "pilot_return": 42.72727272727273,
+      "algo_lr": 0.0006,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.24,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.76,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00001",
+      "training_iteration": 3.0,
+      "pilot_return": 42.72727272727273,
+      "algo_lr": 0.0005,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.3,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.95,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00000",
+      "training_iteration": 4.0,
+      "pilot_return": 122.75,
+      "algo_lr": 0.007705426192866591,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.24,
+      "policy_clip": 0.3,
+      "algo_lambda": 1.14,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00001",
+      "training_iteration": 4.0,
+      "pilot_return": 122.75,
+      "algo_lr": 0.0005,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.3,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.95,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00000",
+      "training_iteration": 5.0,
+      "pilot_return": 162.66666666666666,
+      "algo_lr": 0.009868831330893705,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.24,
+      "policy_clip": 0.3,
+      "algo_lambda": 1.14,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00001",
+      "training_iteration": 5.0,
+      "pilot_return": 162.66666666666666,
+      "algo_lr": 0.0005,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.3,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.95,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00000",
+      "training_iteration": 6.0,
+      "pilot_return": 193.5,
+      "algo_lr": 0.0004,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.24,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.76,
+      "policy_lambda": 0.95
+    },
+    {
+      "trial": "1bdf0_00001",
+      "training_iteration": 6.0,
+      "pilot_return": 193.5,
+      "algo_lr": 0.0005,
+      "policy_lr": 0.0005,
+      "algo_clip": 0.3,
+      "policy_clip": 0.3,
+      "algo_lambda": 0.95,
+      "policy_lambda": 0.95
+    }
+  ]
+}

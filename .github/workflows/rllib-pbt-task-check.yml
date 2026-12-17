@@ -1,0 +1,58 @@
+name: RLlib PBT task startup check
+
+on:
+  push:
+    branches:
+      - research/rllib-pbt-study
+    paths:
+      - "tasks/infrastructure/rllib_pbt_restore_config/**"
+      - ".github/workflows/rllib-pbt-task-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  startup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate task
+        run: python3 -m autorlbench validate tasks/infrastructure/rllib_pbt_restore_config
+
+      - name: Verify shared environment can rerun training
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          python3 -m autorlbench rerun tasks/infrastructure/rllib_pbt_restore_config \
+            --backend docker
+
+      - name: Check completed training observations
+        shell: bash
+        run: |
+          python3 - "outputs/rerun" <<'PY'
+          import json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          reports = list(root.glob("rllib_pbt_restore_config/*/report.json"))
+          assert len(reports) == 1, reports
+          report = json.loads(reports[0].read_text())
+          assert report["passed"] is True, report
+          observations = list(root.glob("rllib_pbt_restore_config/*/results/experiment_logs/observations.json"))
+          assert len(observations) == 1, observations
+          rows = json.loads(observations[0].read_text())["rows"]
+          assert len({row["training_iteration"] for row in rows}) >= 3, rows
+          print("Recorded iterations:", sorted({row["training_iteration"] for row in rows}))
+          PY
+
+      - name: Upload startup evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rllib-pbt-task-startup-${{ github.run_id }}
+          path: outputs/rerun/
+          if-no-files-found: warn
+          retention-days: 14

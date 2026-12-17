@@ -1,0 +1,30 @@
+title = "Population-based PPO restores stale policy settings"
+license = "Apache-2.0"
+created_date = "2026-12-16"
+type = "infrastructure"
+domain = "Control"
+tags = ["ppo", "population-based-training", "checkpoint-restore", "cpu", "issue-only"]
+
+[submitter]
+name = "Vivek Pandit"
+github = "Vivian0108"
+
+[model]
+name = "RLlib default CartPole PPO actor-critic"
+
+[dataset]
+name = "Online CartPole-v1 rollouts"
+
+[training]
+framework = "Ray RLlib 2.58.0"
+algo = "PPO with population-based training"
+script = "run.sh"
+
+[environment]
+image = "ghcr.io/yhyayi/autorlbench:vllm0.6.3-torch2.4.0-flashattn2.6.3-cu121-py3.10@sha256:f5dbe597c6dad59dcbdee5e363e645f96656f9bea94641f3438f8b2f639c5b3d"
+image_stack = "vllm0.6.3-torch2.4.0-flashattn2.6.3-cu121-py3.10"
+gpus = 0
+
+[outcome]
+failure_type = "checkpoint_restore_configuration"
+failure_reason = "After population-based training restores a donor checkpoint, its mutated algorithm settings diverge from the policy configuration and optimizer learning rate actually used for PPO updates."

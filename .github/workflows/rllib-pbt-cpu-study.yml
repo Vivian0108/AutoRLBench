@@ -1,9 +1,6 @@
 name: RLlib PBT CPU study
 
 on:
-  push:
-    branches:
-      - research/rllib-pbt-study
   workflow_dispatch:
     inputs:
       scope:

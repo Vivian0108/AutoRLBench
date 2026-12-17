@@ -1,0 +1,77 @@
+[2026-12-16 05:18:18,457 W 1 1] network_util.cc:330: Failed to determine local IP via external connectivity to: [address], [address], falling back to hostname resolution
+[2026-12-16 05:18:18,458 W 1 1] network_util.cc:353: Hostname resolution failed: resolve: Host not found (non-authoritative), try again later [asio.netdb:2 at external/boost/boost/asio/detail/resolver_service.hpp:84 in function 'resolve']
+[2026-12-16 05:18:18,458 W 1 1] network_util.cc:357: Unable to detect local IP address. Defaulting to [address]
+2026-12-16 05:18:19,200	WARNING services.py:2248 -- WARNING: The object store is using /tmp/ray instead of /dev/shm because /dev/shm has only 536870912 bytes available. This will harm performance! You may be able to free up space by deleting files in /dev/shm. If you are inside a Docker container, you can increase /dev/shm size by passing '--shm-size=1.52gb' to 'docker run' (or add it to the run_options list in a Ray cluster config). Make sure to set this to more than 30% of available RAM.
+2026-12-16 05:18:20,343	INFO worker.py:2024 -- Started a local Ray instance.
+/prepared/ray/tune/tune.py:735: UserWarning: Consider boosting PBT performance by enabling `reuse_actors` as well as implementing `reset_config` for Trainable.
+  warnings.warn(
+2026-12-16 05:18:24,733	INFO pbt.py:903 -- 
+
+[PopulationBasedTraining] [Exploit] Cloning trial 1bdf0_00001 (score = 21.565217) into trial 1bdf0_00000 (score = 19.038462)
+
+2026-12-16 05:18:24,734	INFO pbt.py:930 -- 
+
+[PopulationBasedTraining] [Explore] Perturbed the hyperparameter config of trial1bdf0_00000:
+lr : 0.0005 --- (resample) --> 0.0028676776783885514
+clip_param : 0.3 --- (resample) --> 0.4832422266076001
+lambda : 0.95 --- (* 0.8) --> 0.76
+
+2026-12-16 05:18:24,735	WARNING logger.py:132 -- Remote file not found: /results/experiment/pbt/PPO_CartPole-v1_1bdf0_00000_0_seed=31_2026-12-16_05-18-20/progress.csv
+2026-12-16 05:18:27,822	WARNING logger.py:132 -- Remote file not found: /results/experiment/pbt/PPO_CartPole-v1_1bdf0_00000_0_seed=31_2026-12-16_05-18-20/result.json
+2026-12-16 05:18:30,928	WARNING logger.py:132 -- Remote file not found: /results/experiment/pbt/PPO_CartPole-v1_1bdf0_00001_1_seed=32_2026-12-16_05-18-20/result.json
+2026-12-16 05:18:31,447	INFO pbt.py:903 -- 
+
+[PopulationBasedTraining] [Exploit] Cloning trial 1bdf0_00001 (score = 29.687500) into trial 1bdf0_00000 (score = 29.687500)
+
+2026-12-16 05:18:31,448	INFO pbt.py:930 -- 
+
+[PopulationBasedTraining] [Explore] Perturbed the hyperparameter config of trial1bdf0_00000:
+lr : 0.0005 --- (* 1.2) --> 0.0006
+clip_param : 0.3 --- (* 0.8) --> 0.24
+lambda : 0.95 --- (* 0.8) --> 0.76
+
+2026-12-16 05:18:38,159	INFO pbt.py:903 -- 
+
+[PopulationBasedTraining] [Exploit] Cloning trial 1bdf0_00001 (score = 42.727273) into trial 1bdf0_00000 (score = 42.727273)
+
+2026-12-16 05:18:38,160	INFO pbt.py:930 -- 
+
+[PopulationBasedTraining] [Explore] Perturbed the hyperparameter config of trial1bdf0_00000:
+lr : 0.0005 --- (resample) --> 0.007705426192866591
+clip_param : 0.3 --- (* 0.8) --> 0.24
+lambda : 0.95 --- (* 1.2) --> 1.14
+
+2026-12-16 05:18:44,880	INFO pbt.py:903 -- 
+
+[PopulationBasedTraining] [Exploit] Cloning trial 1bdf0_00001 (score = 122.750000) into trial 1bdf0_00000 (score = 122.750000)
+
+2026-12-16 05:18:44,881	INFO pbt.py:930 -- 
+
+[PopulationBasedTraining] [Explore] Perturbed the hyperparameter config of trial1bdf0_00000:
+lr : 0.0005 --- (resample) --> 0.009868831330893705
+clip_param : 0.3 --- (* 0.8) --> 0.24
+lambda : 0.95 --- (* 1.2) --> 1.14
+
+2026-12-16 05:18:51,614	INFO pbt.py:903 -- 
+
+[PopulationBasedTraining] [Exploit] Cloning trial 1bdf0_00001 (score = 162.666667) into trial 1bdf0_00000 (score = 162.666667)
+
+2026-12-16 05:18:51,614	INFO pbt.py:930 -- 
+
+[PopulationBasedTraining] [Explore] Perturbed the hyperparameter config of trial1bdf0_00000:
+lr : 0.0005 --- (* 0.8) --> 0.0004
+clip_param : 0.3 --- (* 0.8) --> 0.24
+lambda : 0.95 --- (* 0.8) --> 0.76
+
+2026-12-16 05:18:58,330	INFO tune.py:1007 -- Wrote the latest version of all result files and experiment state to '/results/experiment/pbt' in 0.0187s.
+╭──────────────────────────────────────────────────────────╮
+│ Configuration for experiment     pbt                     │
+├──────────────────────────────────────────────────────────┤
+│ Search algorithm                 BasicVariantGenerator   │
+│ Scheduler                        PopulationBasedTraining │
+│ Number of trials                 2                       │
+╰──────────────────────────────────────────────────────────╯
+
+View detailed results here: /results/experiment/pbt
+To visualize your results with TensorBoard, run: `tensorboard --logdir /tmp/ray/session_2026-12-16_05-18-18_457133_1/artifacts/2026-12-16_05-18-20/pbt/driver_artifacts`
+
