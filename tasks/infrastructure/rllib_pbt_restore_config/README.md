@@ -25,6 +25,9 @@ have at least one settings mismatch. At iteration 2, one trial reports
 algorithm/optimizer learning rates 0.0028676776783885514/0.0005,
 algorithm/policy clip 0.4832422266076001/0.3 and lambda 0.76/0.95.
 `workspace/recorded/train.log` records the preceding exploit and mutations.
+Some proposed lambda mutations exceed 1.0; in this recorded faulty run the
+observed policy value remains 0.95. That invalid proposed setting does not
+explain why the target settings and policy/optimizer state diverge.
 
 `workspace/recorded/checkpoint_probe.json` is a **separate** controlled
 checkpoint-transfer experiment, not the PBT run. On the same image and 20

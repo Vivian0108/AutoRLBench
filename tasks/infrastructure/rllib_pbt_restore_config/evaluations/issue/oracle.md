@@ -57,4 +57,6 @@ TensorFlow policies, distributed configurations, or all learning-rate schedules.
 
 The run's scores improve in places. Do not attribute the observed mismatch
 solely to random seeds, reward calculation, evaluation noise, ordinary policy
-variation, or the intentionally offline network.
+variation, or the intentionally offline network. Some proposed lambda
+mutations reach 1.14, but the recorded policy value remains 0.95; the
+out-of-range proposed value is not the cause of the restore mismatch.
