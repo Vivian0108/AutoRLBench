@@ -9,13 +9,13 @@ The old RLlib Policy stack restores donor checkpoint state into an existing
 population-based training trial without retaining its current trial settings.
 Two independently relevant parts of the restore path cause the discrepancy:
 
-1. `runtime/ray/rllib/evaluation/rollout_worker.py::RolloutWorker.set_state`
+1. `runtime/rllib/evaluation/rollout_worker.py::RolloutWorker.set_state`
    passes the donor policy state to the existing policy, and
-   `runtime/ray/rllib/policy/policy.py::Policy.set_state` replaces its config
+   `runtime/rllib/policy/policy.py::Policy.set_state` replaces its config
    with the donor's `PolicySpec.config`. The current `Algorithm.config` still
    holds the PBT mutations, but the policy reads the donor's clipping parameter
    and GAE lambda.
-2. `runtime/ray/rllib/policy/torch_policy_v2.py::TorchPolicyV2.set_state`
+2. `runtime/rllib/policy/torch_policy_v2.py::TorchPolicyV2.set_state`
    restores the donor optimizer state including its parameter-group learning
    rate. It is not reconciled with the current trial's learning rate.
 

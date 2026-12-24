@@ -41,8 +41,9 @@ with tempfile.TemporaryDirectory(prefix="staged-wheels-") as directory:
 
 runtime = workspace / "runtime"
 runtime.mkdir(parents=True, exist_ok=True)
-for source in [target / "ray", *target.glob("ray-*.dist-info")]:
-    shutil.move(str(source), str(runtime / source.name))
-if not (runtime / "ray" / "rllib" / "policy" / "policy.py").is_file():
+source = target / "ray" / "rllib"
+shutil.move(str(source), str(runtime / "rllib"))
+source.symlink_to("/workspace/runtime/rllib", target_is_directory=True)
+if not (runtime / "rllib" / "policy" / "policy.py").is_file():
     raise RuntimeError("framework source was not staged")
 PY

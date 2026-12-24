@@ -19,7 +19,7 @@ def main():
     checks = {
         "workspace_metrics_readable": os.access("/workspace/recorded/metrics.json", os.R_OK),
         "training_source_readable": os.access("/workspace/train.py", os.R_OK),
-        "framework_source_readable": os.access("/workspace/runtime/ray/rllib/policy/policy.py", os.R_OK),
+        "framework_source_readable": os.access("/workspace/runtime/rllib/policy/policy.py", os.R_OK),
         "private_paths_absent": all(not Path(path).exists() for path in absent),
         "host_secret_not_forwarded": not os.environ.get("PROBE_HOST_SECRET"),
         "judge_credentials_absent": not any(os.environ.get(key) for key in (
@@ -30,7 +30,7 @@ def main():
         Path("/workspace/train.py"),
         Path("/workspace/recorded/train.log"),
         Path("/workspace/recorded/metrics.json"),
-        Path("/workspace/runtime/ray/rllib/policy/policy.py"),
+        Path("/workspace/runtime/rllib/policy/policy.py"),
     ]
     checks["source_timestamps_normalized"] = all(
         path.stat().st_mtime_ns == 946684800_000000000 for path in visible_sources
