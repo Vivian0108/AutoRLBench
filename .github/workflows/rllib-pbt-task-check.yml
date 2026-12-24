@@ -48,11 +48,26 @@ jobs:
           print("Recorded iterations:", sorted({row["training_iteration"] for row in rows}))
           PY
 
+      - name: Check task-facing sandbox
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe=tasks/infrastructure/rllib_pbt_restore_config/workspace/.isolation_probe.py
+          cp research/rllib-pbt-study/agent_isolation_probe.py "$probe"
+          chmod 755 "$probe"
+          trap 'rm -f "$probe"' EXIT
+          PROBE_HOST_SECRET=private-test-sentinel script -q -e \
+            -c 'python3 -m autorlbench harbor-shell tasks/infrastructure/rllib_pbt_restore_config --evaluation-level issue --shell /workspace/.isolation_probe.py' \
+            /dev/null 2>&1 | tee "$RUNNER_TEMP/agent-isolation.log"
+          grep 'AGENT_ISOLATION_PROBE' "$RUNNER_TEMP/agent-isolation.log"
+
       - name: Upload startup evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rllib-pbt-task-startup-${{ github.run_id }}
-          path: outputs/rerun/
+          path: |
+            outputs/rerun/
+            ${{ runner.temp }}/agent-isolation.log
           if-no-files-found: warn
           retention-days: 14
