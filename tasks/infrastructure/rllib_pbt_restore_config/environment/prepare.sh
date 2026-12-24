@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,8 +15,9 @@ import urllib.request
 
 environment = Path(os.environ["AUTORLBENCH_ENVIRONMENT"])
 workspace = Path(os.environ["AUTORLBENCH_WORKSPACE"])
+prepared = Path(os.environ["AUTORLBENCH_PREPARED"])
 manifest = json.loads((environment / "private" / "wheels.json").read_text())
-target = workspace / "runtime"
+target = prepared / "pysite"
 target.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(prefix="staged-wheels-") as directory:
     wheels = []
@@ -36,4 +38,11 @@ with tempfile.TemporaryDirectory(prefix="staged-wheels-") as directory:
         wheels.append(str(path))
     subprocess.run([sys.executable, "-m", "pip", "install", "--no-index", "--no-deps",
                     "--target", str(target), *wheels], check=True)
+
+runtime = workspace / "runtime"
+runtime.mkdir(parents=True, exist_ok=True)
+for source in [target / "ray", *target.glob("ray-*.dist-info")]:
+    shutil.move(str(source), str(runtime / source.name))
+if not (runtime / "ray" / "rllib" / "policy" / "policy.py").is_file():
+    raise RuntimeError("framework source was not staged")
 PY

@@ -26,6 +26,19 @@ def main():
             "OPENAI_API_KEY", "OPENAI_BASE_URL", "AUTORLBENCH_JUDGE_MODEL"
         )),
     }
+    visible_sources = [
+        Path("/workspace/train.py"),
+        Path("/workspace/recorded/train.log"),
+        Path("/workspace/recorded/metrics.json"),
+        Path("/workspace/runtime/ray/rllib/policy/policy.py"),
+    ]
+    checks["source_timestamps_normalized"] = all(
+        path.stat().st_mtime_ns == 946684800_000000000 for path in visible_sources
+    )
+    checks["no_cached_bytecode"] = not any(
+        "__pycache__" in dirs or any(name.endswith((".pyc", ".pyo", ".wandb")) for name in files)
+        for _, dirs, files in os.walk("/workspace")
+    )
     sock = socket.socket()
     sock.settimeout(3)
     try:
