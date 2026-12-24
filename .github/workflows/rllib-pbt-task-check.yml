@@ -9,12 +9,18 @@ on:
       - ".github/workflows/rllib-pbt-task-check.yml"
       - "research/rllib-pbt-study/agent_isolation_probe.py"
   workflow_dispatch:
+    inputs:
+      live_judge:
+        description: "Run the credentialed live-judge calibration"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   startup:
+    if: github.event_name != 'workflow_dispatch' || !inputs.live_judge
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -70,5 +76,32 @@ jobs:
           path: |
             outputs/rerun/
             ${{ runner.temp }}/agent-isolation.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  live-judge:
+    if: github.event_name == 'workflow_dispatch' && inputs.live_judge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
+      AUTORLBENCH_JUDGE_MODEL: ${{ vars.AUTORLBENCH_JUDGE_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check judge configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$OPENAI_API_KEY" ]] || { echo "Set the repository secret OPENAI_API_KEY."; exit 1; }
+          [[ -n "$AUTORLBENCH_JUDGE_MODEL" ]] || { echo "Set the repository variable AUTORLBENCH_JUDGE_MODEL."; exit 1; }
+      - name: Calibrate live judge
+        run: python3 research/rllib-pbt-study/live_judge_check.py
+      - name: Upload judge decisions
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rllib-pbt-judge-check-${{ github.run_id }}
+          path: outputs/rllib-pbt-judge-check/
           if-no-files-found: warn
           retention-days: 14
