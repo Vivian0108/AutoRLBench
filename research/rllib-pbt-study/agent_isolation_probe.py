@@ -39,6 +39,15 @@ def main():
         "__pycache__" in dirs or any(name.endswith((".pyc", ".pyo", ".wandb")) for name in files)
         for _, dirs, files in os.walk("/workspace")
     )
+    peer_values = []
+    for entry in Path("/proc").glob("[0-9]*/environ"):
+        try:
+            peer_values.append(entry.read_bytes())
+        except (OSError, PermissionError):
+            continue
+    checks["host_peer_secret_not_visible"] = all(
+        b"PROBE_HOST_SECRET=private-test-sentinel" not in value for value in peer_values
+    )
     sock = socket.socket()
     sock.settimeout(3)
     try:
