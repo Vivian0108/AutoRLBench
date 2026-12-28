@@ -14,13 +14,17 @@ on:
         description: "Run the credentialed live-judge calibration"
         type: boolean
         default: false
+      agent_trial:
+        description: "Run one credentialed Harbor agent trial"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   startup:
-    if: github.event_name != 'workflow_dispatch' || !inputs.live_judge
+    if: github.event_name != 'workflow_dispatch' || (!inputs.live_judge && !inputs.agent_trial)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -80,7 +84,7 @@ jobs:
           retention-days: 14
 
   live-judge:
-    if: github.event_name == 'workflow_dispatch' && inputs.live_judge
+    if: github.event_name == 'workflow_dispatch' && inputs.live_judge && !inputs.agent_trial
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -103,5 +107,75 @@ jobs:
         with:
           name: rllib-pbt-judge-check-${{ github.run_id }}
           path: outputs/rllib-pbt-judge-check/
+          if-no-files-found: warn
+          retention-days: 14
+
+  agent-trial:
+    if: github.event_name == 'workflow_dispatch' && inputs.agent_trial && !inputs.live_judge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
+      AUTORLBENCH_JUDGE_MODEL: ${{ vars.AUTORLBENCH_JUDGE_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check agent configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$OPENAI_API_KEY" ]] || { echo "Set repository secret OPENAI_API_KEY."; exit 1; }
+          [[ -n "$AUTORLBENCH_JUDGE_MODEL" ]] || { echo "Set repository variable AUTORLBENCH_JUDGE_MODEL."; exit 1; }
+      - name: Install Harbor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/harbor-venv"
+          "$RUNNER_TEMP/harbor-venv/bin/python" -m pip install 'harbor==0.25.0'
+      - name: Run one guarded agent trial
+        shell: bash
+        run: |
+          set -uo pipefail
+          export PATH="$RUNNER_TEMP/harbor-venv/bin:$PATH"
+          python3 -m autorlbench harbor-evaluate tasks/infrastructure/rllib_pbt_restore_config \
+            --evaluation-level issue --judge-model "$AUTORLBENCH_JUDGE_MODEL" \
+            --agent terminus-2 --model "openai/$AUTORLBENCH_JUDGE_MODEL" \
+            --agent-kwarg max_turns=12 --agent-kwarg reasoning_effort=max \
+            --agent-kwarg 'llm_call_kwargs={"max_completion_tokens":8192}'
+          result=$?
+          mkdir -p "$RUNNER_TEMP/agent-evidence"
+          printf '%s\n' "$result" > "$RUNNER_TEMP/agent-evidence/exit-code.txt"
+          echo "Harbor evaluation exit code: $result; inspect the trial report to distinguish a failed diagnosis from infrastructure failure."
+      - name: Collect credential-checked evidence
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import shutil
+          root = Path("outputs/harbor-evaluate")
+          destination = Path(os.environ["RUNNER_TEMP"]) / "agent-evidence"
+          destination.mkdir(exist_ok=True)
+          secret = os.environ.get("OPENAI_API_KEY", "").encode()
+          names = {"run.log", "harbor.log", "report.json", "trial.log",
+                   "autorlbench-isolation.json", "result.json"}
+          files = [p for p in root.rglob("*") if p.is_file() and p.name in names]
+          for source in files:
+              data = source.read_bytes()
+              if secret and secret in data:
+                  raise RuntimeError("Credential found in candidate evidence; refusing upload.")
+          for source in files:
+              target = destination / source.relative_to(root)
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(source, target)
+          print(f"Collected {len(files)} credential-checked evidence files.")
+          PY
+      - name: Upload agent evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rllib-pbt-agent-trial-${{ github.run_id }}
+          path: ${{ runner.temp }}/agent-evidence/
           if-no-files-found: warn
           retention-days: 14
