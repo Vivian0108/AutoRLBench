@@ -30,6 +30,18 @@ the concrete checkpoint-restore path are acceptable without exact line numbers.
 
 ## Observable impact
 
+For evidence scoring, use these two essential groups. A diagnosis may cite
+equivalent values or directions from the recorded run; it need not enumerate
+every trial, exact decimal or supporting measurement.
+
+1. The log records an exploit/restore and the subsequent target Algorithm
+   settings differ from the policy's clip parameter or lambda.
+2. After that transfer, the target Algorithm's learning rate differs from the
+   optimizer's learning rate.
+
+The following numbers and the separate probe are supporting context, not
+additional required evidence items:
+
 `recorded/metrics.json` has 12 trial-iteration records, five of which have at
 least one algorithm/policy or algorithm/optimizer setting mismatch. At
 iteration 2 of the first exploited trial, the algorithm learning rate is

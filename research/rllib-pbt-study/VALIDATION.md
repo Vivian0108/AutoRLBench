@@ -39,10 +39,14 @@ peer-process isolation check have not been completed.
 ### MAJOR
 
 - `evaluations/issue/verifier/judge.py` has not been evaluated against a live
-  judge on complete, incorrect and partial diagnoses. Configure
-  `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `AUTORLBENCH_JUDGE_MODEL`, then run
-  `python3 research/rllib-pbt-study/live_judge_check.py`. Do not put credentials
-  in a command line, repository file or chat.
+  judge on all complete, incorrect and partial diagnoses. The first live
+  calibration (`52389774440`) judged a correct two-cause diagnosis with
+  root-cause score 1.0 but evidence score 0.667, below the pass threshold;
+  it treated additional supporting figures as mandatory. The oracle has since
+  been revised to identify two essential evidence groups and mark the other
+  figures as supporting. Rerun the calibration to check whether the revised
+  oracle is scored as intended. Never put credentials in a command line,
+  repository file or chat.
 
 ### MINOR
 
