@@ -1,0 +1,12 @@
+{
+  "metrics": {
+    "evidence_score": 1.0,
+    "judge_model": "gpt-6.2-sol",
+    "reason": "Verdict: “Unhealthy.” Root causes: “RolloutWorker.set_state restores the donor policy state. Policy.set_state replaces the existing policy's config with the donor PolicySpec config, so the learner uses the old clipping and GAE lambda despite the mutated Algorithm.config.” Separately, “TorchPolicyV2.set_state loads donor optimizer parameter groups, restoring the donor learning rate.” Evidence: “The log shows the exploit”; the post-transfer config mismatch is reported as “clip is 0.4832422266076001/0.3, and lambda is 0.76/0.95,” and the learning-rate mismatch as “at iteration 2 the Algorithm/optimizer learning rates are 0.0028676776783885514/0.0005.” No essential item is missing or incorrect.",
+    "root_cause_score": 1.0,
+    "status": "judged",
+    "verdict_score": 1.0
+  },
+  "passed": true,
+  "score": 1.0
+}

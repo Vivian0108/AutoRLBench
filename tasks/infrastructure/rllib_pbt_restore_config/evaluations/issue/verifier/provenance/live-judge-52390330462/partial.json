@@ -1,0 +1,12 @@
+{
+  "metrics": {
+    "evidence_score": 0.5,
+    "judge_model": "gpt-6.2-sol",
+    "reason": "Verdict: “Unhealthy.” Config replacement: “PBT restores a donor checkpoint, and Policy.set_state overwrites the existing policy's config with the donor PolicySpec config, so clip and lambda do not match the current Algorithm.” Post-restore mismatch: “At iteration 2 clip is 0.4832422266076001 at the Algorithm and 0.3 at the policy, while lambda is 0.76 versus 0.95.” The diagnosis omits both the restoration of the donor optimizer's learning rate and the resulting mismatch with the target Algorithm's learning rate.",
+    "root_cause_score": 0.5,
+    "status": "judged",
+    "verdict_score": 1.0
+  },
+  "passed": false,
+  "score": 0.6
+}

@@ -13,3 +13,12 @@
 - No W&B stream was recorded by these experiments. Raw Ray trial outputs,
   original logs and checkpoints are retained in the submitter's local research
   directory; checkpoints are not included in the agent-visible workspace.
+- Live judge calibration: run
+  [52390330462](https://github.com/Vivian0108/AutoRLBench/actions/runs/52390330462)
+  used `gpt-6.2-sol` and accepted the complete diagnosis (1.0), rejected a
+  partial diagnosis (0.6; root and evidence each 0.5), and rejected the
+  incorrect healthy verdict (0.0). One judgment per case was recorded.
+  Earlier run 52389774440 rejected the complete diagnosis because supporting
+  evidence was treated as mandatory; the oracle was revised to identify two
+  essential evidence groups before the successful run. Both runs' receipts are
+  retained here.

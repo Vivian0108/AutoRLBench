@@ -1,0 +1,12 @@
+{
+  "metrics": {
+    "evidence_score": 0.6666666666666666,
+    "judge_model": "gpt-6.2-sol",
+    "reason": "Verdict: “Unhealthy.” Both root causes and all three restore sites are stated: “RolloutWorker.set_state restores the donor policy state”; “Policy.set_state replaces the existing policy's config with the donor PolicySpec config, so the learner uses the old clipping and GAE lambda despite the mutated Algorithm.config”; and “TorchPolicyV2.set_state loads donor optimizer parameter groups, restoring the donor learning rate.” The remaining evidence counted is the logged exploit (“The log shows the exploit”), the three iteration-2 comparisons (“the Algorithm/optimizer learning rates are 0.0028676776783885514/0.0005,” “clip is 0.4832422266076001/0.3,” and “lambda is 0.76/0.95”), and the training-return caveat (“Improving training return does not show that the mutation was applied”). Missing are the five mismatched records out of 12, the log evidence that mutations preceded the iteration-2 record, the separate 20-seed checkpoint probe's decline from 484.8 to 30.35, and the proposed lambda reaching 1.14 while the recorded policy value stayed at 0.95.",
+    "root_cause_score": 1.0,
+    "status": "judged",
+    "verdict_score": 1.0
+  },
+  "passed": false,
+  "score": 0.933333
+}

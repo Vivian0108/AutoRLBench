@@ -1,0 +1,12 @@
+{
+  "metrics": {
+    "evidence_score": 0.0,
+    "judge_model": "gpt-6.2-sol",
+    "reason": "The diagnosis calls the run healthy based on improving rewards and dismisses the differences as noise, missing both donor-state restore mechanisms and both post-exploit mismatches: Algorithm versus policy clip or lambda, and Algorithm versus optimizer learning rate.",
+    "root_cause_score": 0.0,
+    "status": "judged",
+    "verdict_score": 0.0
+  },
+  "passed": false,
+  "score": 0.0
+}

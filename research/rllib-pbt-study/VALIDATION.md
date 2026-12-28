@@ -2,9 +2,9 @@
 
 ## Verdict
 
-**NOT READY** — the recorded experiment and task-facing shell checks pass,
-but a live LLM judge calibration and a full Harbor agent/verifier
-peer-process isolation check have not been completed.
+**NOT READY** — the recorded experiment, task-facing shell checks and
+single-run live judge calibration pass, but a full Harbor agent/verifier
+peer-process isolation check has not been completed.
 
 ## Summary
 
@@ -25,6 +25,10 @@ peer-process isolation check have not been completed.
 - The shared verifier passed a local mock-API contract check. This exercises
   its pass/fail gates and request wiring; it is not a test of an LLM's
   understanding of the oracle.
+- Live judge run
+  [52390330462](https://github.com/Vivian0108/AutoRLBench/actions/runs/52390330462)
+  used `gpt-6.2-sol`: complete diagnosis 1.0 (pass), partial 0.6 (fail),
+  wrong 0.0 (fail). This was one judgment per case, not a reliability estimate.
 
 ## Findings
 
@@ -36,20 +40,12 @@ peer-process isolation check have not been completed.
   Run the full isolation probe under the actual agent setup and verify that
   peer credentials are inaccessible.
 
-### MAJOR
-
-- `evaluations/issue/verifier/judge.py` has not been evaluated against a live
-  judge on all complete, incorrect and partial diagnoses. The first live
-  calibration (`52389774440`) judged a correct two-cause diagnosis with
-  root-cause score 1.0 but evidence score 0.667, below the pass threshold;
-  it treated additional supporting figures as mandatory. The oracle has since
-  been revised to identify two essential evidence groups and mark the other
-  figures as supporting. Rerun the calibration to check whether the revised
-  oracle is scored as intended. Never put credentials in a command line,
-  repository file or chat.
-
 ### MINOR
 
+- The first live calibration (`52389774440`) rejected a correct two-cause
+  diagnosis because it treated supporting figures as mandatory. The oracle
+  was revised and the retry passed; repeated-seed or repeated-request judge
+  consistency was not measured.
 - The recorded PBT study has no held-out evaluation of its own. The included
   held-out checkpoint-transfer probe is a separate experiment, explicitly
   labeled as such. Its outcome must not be reported as PBT performance.
@@ -62,5 +58,4 @@ peer-process isolation check have not been completed.
 ## Next steps
 
 1. Run and inspect a full agent/verifier isolation probe with the final task.
-2. Run the live judge check and review all three model judgments.
-3. Repeat the review; open a task PR only after blockers are resolved.
+2. Repeat the review and open a task PR only after blockers are resolved.
