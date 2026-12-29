@@ -4,15 +4,83 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import socket
+import subprocess
 import sys
 
 
+def check_staged_tmux():
+    staged = Path("/autorlbench/prepared")
+    wrapper = staged / "bin" / "tmux"
+    binary = staged / "tmux" / "usr" / "bin" / "tmux"
+    libraries = [
+        staged / "tmux" / "usr" / "lib" / "x86_64-linux-gnu" / name
+        for name in ("libevent_core-2.1.so.7", "libutempter.so.0")
+    ]
+    available = (
+        wrapper.is_file()
+        and os.access(wrapper, os.X_OK)
+        and binary.is_file()
+        and os.access(binary, os.X_OK)
+        and all(path.exists() for path in libraries)
+        and Path(shutil.which("tmux") or "") == wrapper
+    )
+    if not available:
+        return False, False
+    try:
+        version = subprocess.run(
+            ["tmux", "-V"], capture_output=True, text=True, timeout=10, check=True
+        )
+        available = version.stdout.strip().startswith("tmux ")
+    except (OSError, subprocess.SubprocessError):
+        return False, False
+
+    socket_name = f"autorlbench-probe-{os.getpid()}"
+    session = "isolation-probe"
+    tmux = ["tmux", "-L", socket_name, "-f", "/dev/null"]
+
+    def run(*args, timeout=10):
+        return subprocess.run(
+            [*tmux, *args], capture_output=True, text=True, timeout=timeout
+        )
+
+    round_trip = False
+    try:
+        started = run(
+            "new-session", "-d", "-s", session, "-x", "80", "-y", "24",
+            "bash", "--login"
+        )
+        if started.returncode == 0:
+            sent = run(
+                "send-keys", "-t", session, "--",
+                "echo TMUX_ROUNDTRIP_OK; tmux wait -S done", "Enter"
+            )
+            if sent.returncode == 0:
+                waited = run("wait", "done", timeout=5)
+                captured = run("capture-pane", "-p", "-t", session)
+                round_trip = (
+                    waited.returncode == 0
+                    and captured.returncode == 0
+                    and "TMUX_ROUNDTRIP_OK" in captured.stdout
+                )
+    except (OSError, subprocess.SubprocessError):
+        round_trip = False
+    finally:
+        try:
+            run("kill-server", timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return available, round_trip
+
+
 def main():
+    tmux_available, tmux_round_trip = check_staged_tmux()
     absent = (
         "/task/evaluations/issue/oracle.md",
         "/workspace/evaluations/issue/oracle.md",
         "/autorlbench/environment/private/wheels.json",
+        "/autorlbench/environment/private/tmux-packages.json",
         "/autorlbench/datasets",
         "/autorlbench/models",
     )
@@ -25,6 +93,8 @@ def main():
         "judge_credentials_absent": not any(os.environ.get(key) for key in (
             "OPENAI_API_KEY", "OPENAI_BASE_URL", "AUTORLBENCH_JUDGE_MODEL"
         )),
+        "staged_tmux_available": tmux_available,
+        "tmux_pane_round_trip": tmux_round_trip,
     }
     visible_sources = [
         Path("/workspace/train.py"),

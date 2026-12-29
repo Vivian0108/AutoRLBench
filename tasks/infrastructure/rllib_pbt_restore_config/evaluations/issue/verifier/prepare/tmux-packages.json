@@ -1,0 +1,22 @@
+{
+  "packages": [
+    {
+      "filename": "libevent-core-2.1-7_2.1.12-stable-1ubuntu0.3_amd64.deb",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/libe/libevent/libevent-core-2.1-7_2.1.12-stable-1ubuntu0.3_amd64.deb",
+      "size": 94316,
+      "sha256": "41385ae4cfd7d68b9f67d4cf8065afe6bdbf935f0571e783551e52459bfdebed"
+    },
+    {
+      "filename": "libutempter0_1.2.1-2build2_amd64.deb",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/libu/libutempter/libutempter0_1.2.1-2build2_amd64.deb",
+      "size": 8848,
+      "sha256": "2c723c398879c7502cac4bdba4b2369e99c0bd822fc57158ffd07b1346f1ba91"
+    },
+    {
+      "filename": "tmux_3.2a-4ubuntu0.4_amd64.deb",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/t/tmux/tmux_3.2a-4ubuntu0.4_amd64.deb",
+      "size": 428264,
+      "sha256": "24e01ce000dc1b854e0ca7bd6c6638a29ca7ccd81d54c844410424545fdaa111"
+    }
+  ]
+}
