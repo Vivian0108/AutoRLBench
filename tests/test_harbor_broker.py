@@ -3,15 +3,41 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 
 from autorlbench.evaluation.harbor_broker import BROKER_SERVICE, InferenceBrokerEnvironmentMixin, broker_compose
+from autorlbench.evaluation.harbor_evaluator import _render_compose_overlay
 
 
 class BrokerComposeTests(unittest.TestCase):
+    def test_merged_compose_preserves_security_options_without_duplicates(self):
+        overlay = _render_compose_overlay(0)
+        document = broker_compose(Path("/private/neutral-broker"), "fixture:latest")
+        self.assertNotIn("security_opt", document["services"]["main"])
+        self.assertIn("no-new-privileges:true", overlay)
+        self.assertEqual(document["services"][BROKER_SERVICE]["security_opt"], ["no-new-privileges:true"])
+        if not shutil.which("docker"):
+            self.skipTest("Docker Compose unavailable")
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory) / "base.yaml"
+            broker = Path(directory) / "broker.json"
+            base.write_text(overlay)
+            document["services"]["main"]["image"] = "fixture:latest"
+            broker.write_text(json.dumps(document))
+            result = subprocess.run(
+                ["docker", "compose", "-f", str(base), "-f", str(broker), "config", "--format", "json"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            merged = json.loads(result.stdout)["services"]
+            for service in ("main", BROKER_SERVICE):
+                self.assertEqual(merged[service]["security_opt"].count("no-new-privileges:true"), 1)
+
     def test_agent_only_receives_socket_and_broker_is_independent(self):
         private = Path("/private/neutral-broker")
         document = broker_compose(private, "fixture:latest")

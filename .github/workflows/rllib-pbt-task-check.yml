@@ -135,6 +135,7 @@ jobs:
       - name: Run one guarded agent trial
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           export PATH="$RUNNER_TEMP/harbor-venv/bin:$PATH"
           python3 -m autorlbench harbor-evaluate tasks/infrastructure/rllib_pbt_restore_config \
@@ -159,7 +160,7 @@ jobs:
           destination.mkdir(exist_ok=True)
           secret = os.environ.get("OPENAI_API_KEY", "").encode()
           names = {"run.log", "harbor.log", "report.json", "trial.log",
-                   "autorlbench-isolation.json", "result.json"}
+                   "autorlbench-isolation.json", "autorlbench-agent-stopped.json", "result.json"}
           files = [p for p in root.rglob("*") if p.is_file() and p.name in names]
           for source in files:
               data = source.read_bytes()

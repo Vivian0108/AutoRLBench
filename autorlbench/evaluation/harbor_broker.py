@@ -68,7 +68,8 @@ def broker_compose(private_dir: Path, image: str) -> dict:
                 "cgroup": "private",
                 "cap_drop": ["ALL"],
                 "cap_add": sorted(AGENT_CAPABILITIES),
-                "security_opt": ["no-new-privileges:true"],
+                # The evaluator's main-service overlay sets no-new-privileges.
+                # Repeating it here produces an invalid merged Compose sequence.
                 "volumes": [{"type": "volume", "source": "autorlbench-inference", "target": "/run/autorlbench-inference", "read_only": True}],
                 "depends_on": {BROKER_SERVICE: {"condition": "service_healthy"}},
             },

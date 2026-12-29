@@ -29,6 +29,12 @@ peer-process isolation check has not been completed.
   [52390330462](https://github.com/Vivian0108/AutoRLBench/actions/runs/52390330462)
   used `gpt-6.2-sol`: complete diagnosis 1.0 (pass), partial 0.6 (fail),
   wrong 0.0 (fail). This was one judgment per case, not a reliability estimate.
+- The first full trial
+  [52412585064](https://github.com/Vivian0108/AutoRLBench/actions/runs/52412585064)
+  failed before agent execution because merged Compose overlays duplicated
+  `no-new-privileges`. Its zero score is an infrastructure failure, not an
+  agent result. A Compose merge regression test covers the fix; a new full
+  trial is still needed.
 
 ## Findings
 
