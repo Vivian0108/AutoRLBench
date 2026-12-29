@@ -3,7 +3,8 @@
 Harbor's custom environment extension owns a separate trusted broker service.
 Only a Unix HTTP socket is shared with the agent; the broker's source, endpoint
 configuration, processes, credentials and upstream network remain outside it.
-The setup network is removed permanently before the first model turn.
+The agent container starts in Docker no-network mode; it never receives a setup
+network only to have that network disconnected later.
 """
 from __future__ import annotations
 
@@ -22,6 +23,19 @@ SOCKET_PATH = "/run/autorlbench-inference/api.sock"
 RELAY_BASE = "http://127.0.0.1:18080"
 AGENT_CAPABILITIES = {"CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL"}
 AGENT_BIND_TARGETS = {"/autorlbench/prepared", "/logs/agent", "/logs/artifacts"}
+
+
+def _is_no_network_state(state: dict) -> bool:
+    """Accept only Docker's no-network attachment (or an empty attachment map)."""
+    networks = state.get("NetworkSettings", {}).get("Networks") or {}
+    if networks == {}:
+        return True
+    if set(networks) != {"none"} or not isinstance(networks["none"], dict):
+        return False
+    attachment = networks["none"]
+    return not any(attachment.get(key) for key in (
+        "IPAddress", "Gateway", "GlobalIPv6Address", "MacAddress", "IPAMConfig",
+    ))
 
 
 def _verify_agent_mounts(state: dict, configured_mounts: list[dict]) -> None:
@@ -63,7 +77,7 @@ def broker_compose(private_dir: Path, image: str) -> dict:
     return {
         "services": {
             "main": {
-                "networks": ["autorlbench-setup"],
+                "network_mode": "none",
                 "ipc": "private",
                 "cgroup": "private",
                 "cap_drop": ["ALL"],
@@ -93,7 +107,7 @@ def broker_compose(private_dir: Path, image: str) -> dict:
                 },
             },
         },
-        "networks": {"autorlbench-setup": {}, "autorlbench-upstream": {}},
+        "networks": {"autorlbench-upstream": {}},
         "volumes": {"autorlbench-inference": {}},
     }
 
@@ -251,9 +265,9 @@ class InferenceBrokerEnvironmentMixin:
             raise RuntimeError("agent network policy must allow only the local inference relay")
         if not self._inference_configured:
             raise RuntimeError("cannot seal an unconfigured inference broker")
-        identifier, state = await self._main_inspect()
-        for network in state.get("NetworkSettings", {}).get("Networks", {}):
-            await self._engine("network", "disconnect", "--force", network, identifier)
+        _, state = await self._main_inspect()
+        if not _is_no_network_state(state):
+            raise RuntimeError("agent container did not start in no-network mode")
         self._inference_sealed = True
         await self.verify_inference_broker()
 
@@ -261,7 +275,7 @@ class InferenceBrokerEnvironmentMixin:
         if not self._inference_sealed or not self._inference_configured:
             raise RuntimeError("inference network isolation was not activated")
         _, state = await self._main_inspect()
-        if state.get("NetworkSettings", {}).get("Networks") != {}:
+        if not _is_no_network_state(state):
             raise RuntimeError("agent container still has a network connection")
         config = state.get("HostConfig", {})
         if config.get("Privileged") or "ALL" not in config.get("CapDrop", []):
@@ -276,8 +290,7 @@ class InferenceBrokerEnvironmentMixin:
         if config.get("UsernsMode") == "host" or config.get("CgroupnsMode") == "host":
             raise RuntimeError("agent shares a host privilege namespace")
         security = set(config.get("SecurityOpt") or [])
-        network_mode = str(config.get("NetworkMode", ""))
-        if network_mode == "host" or network_mode.startswith(("container:", "service:")) or security != {"no-new-privileges:true"}:
+        if config.get("NetworkMode") != "none" or security != {"no-new-privileges:true"}:
             raise RuntimeError("agent network mode or privilege policy is unsafe")
         if config.get("Devices") or config.get("DeviceCgroupRules") or config.get("VolumesFrom"):
             raise RuntimeError("agent has an unreviewed device or inherited volume")

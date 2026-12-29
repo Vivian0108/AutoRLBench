@@ -19,6 +19,8 @@ class BrokerComposeTests(unittest.TestCase):
         overlay = _render_compose_overlay(0)
         document = broker_compose(Path("/private/neutral-broker"), "fixture:latest")
         self.assertNotIn("security_opt", document["services"]["main"])
+        self.assertEqual(document["services"]["main"]["network_mode"], "none")
+        self.assertNotIn("autorlbench-setup", document["networks"])
         self.assertIn("no-new-privileges:true", overlay)
         self.assertEqual(document["services"][BROKER_SERVICE]["security_opt"], ["no-new-privileges:true"])
         if not shutil.which("docker"):
@@ -35,6 +37,8 @@ class BrokerComposeTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             merged = json.loads(result.stdout)["services"]
+            self.assertEqual(merged["main"]["network_mode"], "none")
+            self.assertNotIn("networks", merged["main"])
             for service in ("main", BROKER_SERVICE):
                 self.assertEqual(merged[service]["security_opt"].count("no-new-privileges:true"), 1)
 
@@ -43,10 +47,11 @@ class BrokerComposeTests(unittest.TestCase):
         document = broker_compose(private, "fixture:latest")
         main = document["services"]["main"]
         broker = document["services"][BROKER_SERVICE]
-        self.assertNotIn("network_mode", main)
+        self.assertEqual(main["network_mode"], "none")
+        self.assertNotIn("networks", main)
         self.assertEqual(main["cap_drop"], ["ALL"])
         self.assertTrue(main["volumes"][0]["read_only"])
-        self.assertFalse(set(main["networks"]) & set(broker["networks"]))
+        self.assertNotIn("networks", main)
         self.assertNotIn("ports", broker)
         self.assertNotIn("pid", broker)
         self.assertNotIn(str(private), json.dumps(main))
@@ -106,14 +111,17 @@ class DummyEnvironment(InferenceBrokerEnvironmentMixin, DummyBase):
         self._inference_configured = True
         self._inference_sealed = False
         self._engine = AsyncMock(return_value="")
-        self._main_inspect = AsyncMock(return_value=("container", {"NetworkSettings": {"Networks": {"setup": {}}}}))
+        self._main_inspect = AsyncMock(return_value=("container", safe_inspect()))
         self.verify_inference_broker = AsyncMock()
 
 
 def safe_inspect():
     return {
-        "NetworkSettings": {"Networks": {}},
+        "NetworkSettings": {"Networks": {"none": {
+            "IPAddress": "", "Gateway": "", "GlobalIPv6Address": "", "MacAddress": "", "IPAMConfig": None,
+        }}},
         "HostConfig": {
+            "NetworkMode": "none",
             "CapDrop": ["ALL"], "CapAdd": [], "IpcMode": "private",
             "SecurityOpt": ["no-new-privileges:true"],
         },
@@ -180,14 +188,27 @@ class BrokerNetworkTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaisesRegex(RuntimeError, "sanitation failed"):
                     await env.start(False)
 
-    async def test_sealing_disconnects_network_and_never_restores_setup_egress(self):
+    async def test_sealing_requires_no_network_start_and_never_restores_egress(self):
         env = DummyEnvironment()
         await env._apply_network_policy(SimpleNamespace(network_mode="allowlist", allowed_hosts=["127.0.0.1"]))
-        env._engine.assert_awaited_once_with("network", "disconnect", "--force", "setup", "container")
+        env._engine.assert_not_awaited()
+        env._main_inspect.assert_awaited_once()
         self.assertTrue(env._inference_sealed)
         env.verify_inference_broker.assert_awaited_once()
         await env._apply_network_policy(SimpleNamespace(network_mode="public", allowed_hosts=[]))
-        self.assertEqual(env._engine.await_count, 1)
+        env._main_inspect.assert_awaited_once()
+        env._engine.assert_not_awaited()
+
+    async def test_sealing_rejects_connected_agent_without_disconnect_fallback(self):
+        env = DummyEnvironment()
+        state = safe_inspect()
+        state["NetworkSettings"]["Networks"] = {"setup": {}}
+        env._main_inspect.return_value = ("container", state)
+        with self.assertRaisesRegex(RuntimeError, "did not start in no-network mode"):
+            await env._apply_network_policy(SimpleNamespace(network_mode="no-network", allowed_hosts=[]))
+        self.assertFalse(env._inference_sealed)
+        env._engine.assert_not_awaited()
+        env.verify_inference_broker.assert_not_awaited()
 
     async def test_unconfigured_or_extra_destinations_fail_before_disconnect(self):
         env = DummyEnvironment()
@@ -199,10 +220,20 @@ class BrokerNetworkTests(unittest.IsolatedAsyncioTestCase):
         env._engine.assert_not_awaited()
 
     async def test_verification_rejects_network_or_privilege_metadata(self):
-        for networks, config in (({"setup": {}}, {"CapDrop": ["ALL"]}), ({}, {"Privileged": True, "CapDrop": ["ALL"]}), ({}, {"CapDrop": ["NET_RAW"]}), ({}, {"CapDrop": ["ALL"], "CapAdd": ["SYS_ADMIN"]})):
+        base = {"NetworkMode": "none", "CapDrop": ["ALL"]}
+        for networks, overrides in (
+            ({"setup": {}}, {}),
+            ({"none": {"IPAddress": "172.17.0.2"}}, {}),
+            ({"none": {}}, {"Privileged": True}),
+            ({"none": {}}, {"CapDrop": ["NET_RAW"]}),
+            ({"none": {}}, {"CapAdd": ["SYS_ADMIN"]}),
+            ({"none": {}}, {"NetworkMode": "host"}),
+        ):
             env = DummyEnvironment()
             env._inference_sealed = True
-            env._main_inspect.return_value = ("container", {"NetworkSettings": {"Networks": networks}, "HostConfig": config})
+            env._main_inspect.return_value = ("container", {
+                "NetworkSettings": {"Networks": networks}, "HostConfig": {**base, **overrides},
+            })
             with self.assertRaises(RuntimeError):
                 await InferenceBrokerEnvironmentMixin.verify_inference_broker(env)
 
