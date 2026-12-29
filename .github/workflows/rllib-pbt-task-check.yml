@@ -145,7 +145,7 @@ jobs:
           python3 -m autorlbench harbor-evaluate tasks/infrastructure/rllib_pbt_restore_config \
             --evaluation-level issue --judge-model "$AUTORLBENCH_JUDGE_MODEL" \
             --agent terminus-2 --model "openai/$AUTORLBENCH_JUDGE_MODEL" \
-            --agent-kwarg max_turns=12 --agent-kwarg reasoning_effort=max \
+            --agent-kwarg max_turns=12 --agent-kwarg reasoning_effort=xhigh \
             --agent-kwarg 'llm_call_kwargs={"max_completion_tokens":8192}' \
             --agent-kwarg record_terminal_session=false
           result=$?
