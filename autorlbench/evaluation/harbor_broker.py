@@ -288,7 +288,8 @@ class InferenceBrokerEnvironmentMixin:
         # forwarding, even if the Docker metadata looks isolated.
         probe = (
             "import json, pathlib, socket\n"
-            "assert set(p.name for p in pathlib.Path('/sys/class/net').iterdir()) == {'lo'}\n"
+            "interfaces = sorted(p.name for p in pathlib.Path('/sys/class/net').iterdir())\n"
+            "if interfaces != ['lo']: raise RuntimeError('unexpected interfaces: ' + ', '.join(interfaces))\n"
             "s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.settimeout(1)\n"
             "s.sendto(bytes.fromhex('123401000001000000000000')+b'\\x03com\\x00\\x00\\x01\\x00\\x01',('127.0.0.11',53))\n"
             "try:\n s.recv(4096); raise RuntimeError('embedded DNS still reachable')\n"
@@ -297,7 +298,8 @@ class InferenceBrokerEnvironmentMixin:
         )
         result = await self.exec(command="python3 -I -c " + shlex.quote(probe), timeout_sec=10)
         if result.return_code:
-            raise RuntimeError("agent interfaces or DNS remain reachable")
+            detail = (result.stderr or "").strip()[-1000:]
+            raise RuntimeError(f"agent interfaces or DNS remain reachable: {detail or 'probe failed without stderr'}")
 
     async def stop(self, delete: bool):
         try:

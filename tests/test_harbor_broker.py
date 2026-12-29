@@ -230,6 +230,12 @@ class BrokerNetworkTests(unittest.IsolatedAsyncioTestCase):
             await InferenceBrokerEnvironmentMixin.verify_inference_broker(env)
         env.exec.assert_not_awaited()
 
+    async def test_network_probe_failure_reports_diagnostic_and_fails_closed(self):
+        env = self.ready_environment()
+        env.exec.return_value = SimpleNamespace(return_code=1, stderr="embedded DNS still reachable")
+        with self.assertRaisesRegex(RuntimeError, "embedded DNS still reachable"):
+            await InferenceBrokerEnvironmentMixin.verify_inference_broker(env)
+
     async def test_shared_namespaces_devices_and_restart_policy_fail_before_probe(self):
         for changed in (
             {"IpcMode": "container:broker"}, {"IpcMode": "host"}, {"PidMode": "container:broker"},

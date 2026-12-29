@@ -45,6 +45,14 @@ peer-process isolation check has not been completed.
   configured names; the gate now accepts either spelling without allowing
   capabilities outside its existing allowlist. The shutdown receipt alone does
   not establish full isolation.
+- Retry [52415841391](https://github.com/Vivian0108/AutoRLBench/actions/runs/52415841391)
+  failed at the agent network isolation probe before model execution; model
+  usage and verifier result were null. Its zero score is not a capability
+  result. The probe did not record which assertion failed. In a separate local
+  Docker test, a forcibly disconnected container still received a DNS response
+  from `127.0.0.11`; a container created with `--network none` timed out.
+  These local observations do not prove the GitHub failure's cause, but show
+  why the DNS gate must not be waived. Full isolation remains unverified.
 
 ## Findings
 
