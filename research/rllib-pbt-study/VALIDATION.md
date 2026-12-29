@@ -82,6 +82,16 @@ peer-process isolation check has not been completed.
   estimated cost. The agent stop receipt was present, but the separate verifier
   failed to start because Compose `up --wait` required a healthcheck. No
   verifier result was produced, so the zero score is not an agent result.
+- Trial [52586361063](https://github.com/Vivian0108/AutoRLBench/actions/runs/52586361063)
+  passed the agent filesystem and network isolation probe and recorded a
+  successful agent shutdown. The separate verifier started, but the judge
+  returned `status: unavailable`: `/logs/artifacts/agent_answer.md` was
+  missing. The workflow did not preserve the trajectory or submitted
+  artifacts, so the evidence cannot distinguish agent non-submission from
+  a handoff failure. The reported zero is not a valid judged score.
+  The agent used 132,396 input tokens and 3,650 output tokens, at a reported
+  $0.0935321 cost. The wrapper also recorded a misleading "credit" error
+  because the unavailable verifier result had a null score.
 
 ## Findings
 
@@ -111,4 +121,7 @@ peer-process isolation check has not been completed.
 ## Next steps
 
 1. Run and inspect a full agent/verifier isolation probe with the final task.
-2. Repeat the review and open a task PR only after blockers are resolved.
+2. Determine whether the missing answer was not submitted or was lost during
+   handoff; preserve credential-checked agent trajectory and artifact evidence
+   in any future trial.
+3. Repeat the review and open a task PR only after blockers are resolved.
