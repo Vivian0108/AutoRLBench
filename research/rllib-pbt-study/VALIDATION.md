@@ -35,6 +35,9 @@ peer-process isolation check has not been completed.
   `no-new-privileges`. Its zero score is an infrastructure failure, not an
   agent result. A Compose merge regression test covers the fix; a new full
   trial is still needed.
+- Retry [52413642787](https://github.com/Vivian0108/AutoRLBench/actions/runs/52413642787)
+  also failed before agent execution: Compose `up --wait` required a healthcheck
+  for the main service. Its zero score is likewise an infrastructure failure.
 
 ## Findings
 

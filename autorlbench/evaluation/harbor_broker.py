@@ -169,14 +169,15 @@ class InferenceBrokerEnvironmentMixin:
         main = document["services"]["main"]
         main.update(image=identity, pull_policy="never", environment=overrides,
                     entrypoint=["/bin/sleep"], command=["infinity"],
-                    healthcheck={"disable": True})
+                     healthcheck={"test": ["CMD", "/bin/true"],
+                                  "interval": "1s", "timeout": "5s", "retries": 30})
         document["services"][BROKER_SERVICE].update(pull_policy="never", environment=overrides)
         self._inference_compose_path.write_text(json.dumps(document))
         await super().start(force_build)
         # Harbor's task healthcheck is independent of Docker HEALTHCHECK. Keep
         # its existing pre-agent gate, and run it here after workspace upload
-        # as well; a Docker healthcheck would run before that upload and repeat
-        # the destructive image sanitation throughout the trial.
+        # as well; the Docker healthcheck is deliberately inert because it runs
+        # before upload and repeats throughout the trial.
         from .harbor_evaluator import _agent_isolation_command
         result = await self.exec(command=_agent_isolation_command(), timeout_sec=300,
                                  env={"BASH_ENV": "", "ENV": "", "PYTHONPATH": "",

@@ -160,7 +160,7 @@ class BrokerNetworkTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(main["pull_policy"], "never")
             self.assertEqual(main["entrypoint"], ["/bin/sleep"])
             self.assertEqual(main["command"], ["infinity"])
-            self.assertTrue(main["healthcheck"]["disable"])
+            self.assertEqual(main["healthcheck"]["test"], ["CMD", "/bin/true"])
             self.assertIn("test", broker["healthcheck"])
             self.assertEqual(env.task_env_config.env["AUTORLBENCH_STAGE"], "agent")
             self.assertEqual(env.task_env_config.healthcheck.command, "trusted task check")
