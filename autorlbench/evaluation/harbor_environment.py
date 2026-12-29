@@ -171,7 +171,10 @@ class IsolatedEnvironment:
             overlay.write_text(json.dumps({"services": {"main": {
                 "image": identity, "pull_policy": "never", "environment": overrides,
                 "entrypoint": ["/bin/sleep"], "command": ["infinity"],
-                "healthcheck": {"disable": True},
+                # Compose's --wait requires a healthcheck; never run one
+                # inherited from the untrusted image.
+                "healthcheck": {"test": ["CMD", "/bin/true"],
+                                "interval": "1s", "timeout": "5s", "retries": 30},
             }}}))
             # Harbor applies its trusted task env after extra Compose overlays.
             # Clear image metadata before the entrypoint or dynamic loader runs,

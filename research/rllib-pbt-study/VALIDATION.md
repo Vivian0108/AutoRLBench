@@ -59,8 +59,29 @@ peer-process isolation check has not been completed.
   `--network none` container also had only `lo`, and its DNS query timed out.
   The guarded agent main service now starts with Compose `network_mode: none`
   and never creates a setup network; the isolation verifier requires this
-  state and the actual network probe remains mandatory. Full isolation remains
-  unverified pending a complete trial.
+   state and the actual network probe remains mandatory. Full isolation remains
+   unverified pending a complete trial.
+- Retry [52423754441](https://github.com/Vivian0108/AutoRLBench/actions/runs/52423754441)
+  passed the isolation gate but failed Terminus setup because the offline image
+  lacked tmux. Pinned packages are now staged in the read-only prepared tree,
+  and terminal recording is disabled for the trial.
+- Native startup run
+  [52425730711](https://github.com/Vivian0108/AutoRLBench/actions/runs/52425730711)
+  passed the training rerun and task-facing shell probe, including staged tmux
+  availability and a pane command round-trip, while DNS and direct IP access
+  remained blocked.
+- Retry [52426701362](https://github.com/Vivian0108/AutoRLBench/actions/runs/52426701362)
+  passed agent setup and recorded successful filesystem and network isolation,
+  but the model rejected `reasoning_effort=max` as unsupported. It reported zero
+  input and output tokens, and no verifier result. Its zero score is an
+  infrastructure failure, not an agent result. The trial now requests `xhigh`,
+  one of the values reported as supported by the API.
+- Retry [52455895599](https://github.com/Vivian0108/AutoRLBench/actions/runs/52455895599)
+  completed 12 agent episodes and passed filesystem and network isolation.
+  The model reported 133,582 input tokens, 5,336 output tokens, and $0.1145
+  estimated cost. The agent stop receipt was present, but the separate verifier
+  failed to start because Compose `up --wait` required a healthcheck. No
+  verifier result was produced, so the zero score is not an agent result.
 
 ## Findings
 

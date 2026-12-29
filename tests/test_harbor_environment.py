@@ -84,7 +84,9 @@ class HarborEnvironmentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(main["pull_policy"], "never")
         self.assertEqual(main["entrypoint"], ["/bin/sleep"])
         self.assertEqual(main["command"], ["infinity"])
-        self.assertEqual(main["healthcheck"], {"disable": True})
+        self.assertEqual(main["healthcheck"], {
+            "test": ["CMD", "/bin/true"], "interval": "1s", "timeout": "5s", "retries": 30,
+        })
         self.assertEqual(main["environment"]["LD_PRELOAD"], "")
         self.assertEqual(main["environment"]["LEAKED_ANSWER"], "")
         self.assertEqual(verifier.task_env_config.env, {"AUTORLBENCH_STAGE": "verifier"})
