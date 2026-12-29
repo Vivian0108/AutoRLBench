@@ -38,6 +38,13 @@ peer-process isolation check has not been completed.
 - Retry [52413642787](https://github.com/Vivian0108/AutoRLBench/actions/runs/52413642787)
   also failed before agent execution: Compose `up --wait` required a healthcheck
   for the main service. Its zero score is likewise an infrastructure failure.
+- Retry [52414598205](https://github.com/Vivian0108/AutoRLBench/actions/runs/52414598205)
+  reached the isolation gate but failed with "agent has unreviewed extra
+  capabilities"; model usage was not reported and the verifier did not run.
+  Docker locally reports `CAP_`-prefixed capability names for unprefixed
+  configured names; the gate now accepts either spelling without allowing
+  capabilities outside its existing allowlist. The shutdown receipt alone does
+  not establish full isolation.
 
 ## Findings
 

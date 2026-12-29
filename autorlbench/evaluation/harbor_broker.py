@@ -266,7 +266,10 @@ class InferenceBrokerEnvironmentMixin:
         config = state.get("HostConfig", {})
         if config.get("Privileged") or "ALL" not in config.get("CapDrop", []):
             raise RuntimeError("agent retains capabilities to undo network isolation")
-        if set(config.get("CapAdd") or []) - AGENT_CAPABILITIES:
+        # Docker inspect reports e.g. CAP_CHOWN even when Compose specifies
+        # CHOWN. Accept either spelling, but no additional capabilities.
+        added = config.get("CapAdd") or []
+        if any(not isinstance(cap, str) or cap.removeprefix("CAP_") not in AGENT_CAPABILITIES for cap in added):
             raise RuntimeError("agent has unreviewed extra capabilities")
         if config.get("PidMode") or config.get("IpcMode") not in {None, "", "private"} or config.get("UTSMode"):
             raise RuntimeError("agent shares a host or broker namespace")

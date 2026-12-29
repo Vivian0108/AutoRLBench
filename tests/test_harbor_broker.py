@@ -219,6 +219,17 @@ class BrokerNetworkTests(unittest.IsolatedAsyncioTestCase):
         await InferenceBrokerEnvironmentMixin.verify_inference_broker(env)
         env.exec.assert_awaited_once()
 
+    async def test_docker_prefixed_capabilities_are_checked_against_allowlist(self):
+        state = safe_inspect()
+        state["HostConfig"]["CapAdd"] = ["CAP_CHOWN", "CAP_SETUID", "KILL"]
+        env = self.ready_environment(state)
+        await InferenceBrokerEnvironmentMixin.verify_inference_broker(env)
+        state["HostConfig"]["CapAdd"].append("CAP_SYS_ADMIN")
+        env = self.ready_environment(state)
+        with self.assertRaisesRegex(RuntimeError, "unreviewed extra capabilities"):
+            await InferenceBrokerEnvironmentMixin.verify_inference_broker(env)
+        env.exec.assert_not_awaited()
+
     async def test_shared_namespaces_devices_and_restart_policy_fail_before_probe(self):
         for changed in (
             {"IpcMode": "container:broker"}, {"IpcMode": "host"}, {"PidMode": "container:broker"},
